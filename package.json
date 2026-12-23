@@ -1,0 +1,24 @@
+{
+  "name": "faba-3d-trade-game",
+  "version": "1.0.0",
+  "description": "Erzurum, Kars ve Van yöresel kıyafetlerini satan 3D butik satış oyunu.",
+  "main": "index.js",
+  "scripts": {
+    "test": "echo \"Error: no test specified\" && exit 1"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/sonix913/faba-3d-trade-game.git"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "type": "commonjs",
+  "bugs": {
+    "url": "https://github.com/sonix913/faba-3d-trade-game/issues"
+  },
+  "homepage": "https://github.com/sonix913/faba-3d-trade-game#readme",
+  "dependencies": {
+    "three": "0.169.0"
+  }
+}
