@@ -1,0 +1,126 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+  <meta name="theme-color" content="#0b1120">
+  <meta name="description" content="FABA 3D — asansör malzemeleri ticaret oyunu. Al, sat, siparişleri tamamla ve hedefe ulaş.">
+  <title>FABA 3D — Asansör Malzemeleri Ticaret Oyunu</title>
+  <style>
+    :root{--navy:#1b365d;--red:#dc2626;--bg:#0b1120;--panel:rgba(15,23,42,.93);--border:rgba(148,163,184,.25);--text:#f8fafc;--muted:#94a3b8;--green:#10b981;--amber:#f59e0b}
+    *{box-sizing:border-box;margin:0;padding:0;font-family:"Segoe UI",system-ui,sans-serif;-webkit-tap-highlight-color:transparent}
+    html,body{width:100%;height:100%;overflow:hidden;background:var(--bg);color:var(--text);touch-action:manipulation}
+    #scene-canvas{width:100%;height:100%;display:block}
+    .hud-top{position:fixed;top:10px;left:10px;right:10px;display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px;pointer-events:none;z-index:10}
+    .brand-badge,.stat{background:var(--panel);border:1px solid var(--border);backdrop-filter:blur(8px)}
+    .brand-badge{pointer-events:auto;display:flex;align-items:center;gap:10px;border-left:4px solid var(--red);padding:6px 12px;border-radius:10px}
+    .brand-badge svg{width:75px;height:24px}.brand-badge small{display:block;color:var(--muted);font-size:.72rem}
+    .stats-bar{pointer-events:auto;display:flex;flex-wrap:wrap;gap:6px}.stat{padding:5px 10px;border-radius:8px;text-align:center;min-width:72px}.stat small{display:block;color:var(--muted);font-size:.66rem}.stat strong{font-size:.85rem}
+    .panel-toggle{display:none;position:fixed;bottom:16px;right:14px;background:var(--amber);color:#0f172a;border:0;border-radius:999px;padding:12px 18px;font-weight:700;font-size:.9rem;z-index:25;box-shadow:0 8px 20px #0007}
+    .panel-right{position:fixed;top:76px;right:12px;width:320px;max-height:calc(100vh - 92px);overflow-y:auto;background:var(--panel);border:1px solid var(--border);border-radius:12px;padding:12px;backdrop-filter:blur(10px);z-index:20;scrollbar-color:#475569 transparent}
+    .panel-right h2{font-size:.9rem;color:var(--amber);margin:10px 0 6px}.news{font-size:.78rem;color:#fde68a;background:#f59e0b1f;border:1px solid #f59e0b59;padding:7px 9px;border-radius:8px;margin-bottom:8px;line-height:1.4}
+    .controls-row{display:flex;gap:6px;margin-bottom:8px}button{cursor:pointer;border:0;border-radius:7px;padding:7px 10px;font-weight:600;font-size:.78rem}button:disabled{opacity:.42;cursor:not-allowed}
+    .btn-day{background:var(--amber);color:#0f172a;flex:1}.btn-upg{background:#1e293b;color:var(--text);border:1px solid var(--border);flex:1}.btn-reset{background:#dc262633;color:#fca5a5;border:1px solid #dc262666}.btn-buy{background:var(--green);color:#052e16;flex:1}.btn-sell{background:var(--red);color:#fff;flex:1}
+    .item-card,.order-box{background:#020617b8;border:1px solid var(--border);border-radius:9px;padding:8px 10px;margin-bottom:7px}.item-head{display:flex;justify-content:space-between;align-items:center;font-size:.82rem;margin-bottom:3px;gap:6px}.item-price{color:var(--amber);font-weight:700;white-space:nowrap}.item-meta{font-size:.72rem;color:var(--muted);margin-bottom:6px}.item-btns{display:flex;gap:6px}.order-box{font-size:.76rem;line-height:1.5}.order-box .btn-day{margin-top:6px;width:100%}
+    .dpad{position:fixed;bottom:16px;left:16px;display:grid;grid-template-columns:46px 46px 46px;grid-template-rows:46px 46px;gap:6px;z-index:15;user-select:none}.dpad button{background:#0f172ad1;border:1px solid var(--border);color:var(--text);font-size:1.1rem;border-radius:10px;padding:0;touch-action:none}.dpad button:active{background:var(--amber);color:#0f172a}.dpad .up{grid-column:2;grid-row:1}.dpad .left{grid-column:1;grid-row:2}.dpad .down{grid-column:2;grid-row:2}.dpad .right{grid-column:3;grid-row:2}
+    .toast{position:fixed;top:72px;left:50%;transform:translateX(-50%);background:#0f172a;border:1px solid var(--amber);padding:8px 14px;border-radius:8px;font-size:.8rem;display:none;z-index:30;max-width:90vw;text-align:center}
+    .help{position:fixed;left:50%;bottom:16px;transform:translateX(-50%);color:#cbd5e1;background:#0f172acc;border:1px solid var(--border);padding:7px 12px;border-radius:9px;font-size:.74rem;z-index:5;pointer-events:none}
+    @media(max-width:780px){.panel-toggle{display:block}.panel-right{top:auto;bottom:68px;left:10px;right:10px;width:auto;max-height:55vh;display:none}.panel-right.open{display:block}.hud-top{align-items:flex-start}.stats-bar{justify-content:flex-end;max-width:65%}.stat{min-width:62px;padding:4px 7px}.stat strong{font-size:.78rem}.brand-badge{padding:5px 8px;gap:6px}.brand-badge svg{width:56px}.help{display:none}}
+    @media(max-width:420px){.stat{min-width:53px}.stat small{font-size:.59rem}.stats-bar{gap:4px}.brand-badge small{font-size:.64rem}}
+  </style>
+</head>
+<body>
+  <canvas id="scene-canvas" aria-label="FABA 3D oyun sahnesi"></canvas>
+  <div class="hud-top">
+    <div class="brand-badge"><svg viewBox="0 0 320 96" aria-label="FABA"><path d="M18 16h86L92 32H36v12h44L70 58H36v26H18z" fill="#1b365d"/><path d="M62 16h42L88 32H54z" fill="#dc2626"/><path d="m112 84 32-68h18l32 68h-20l-7-16h-28l-7 16zM145 53h16l-8-20z" fill="#1b365d"/><path d="m153 58 13 26h-18z" fill="#dc2626"/><path d="M202 16h52c15 0 24 8 24 20 0 7-4 12-11 14 9 2 14 9 14 18 0 10-10 16-25 16h-54zm18 15v13h30c7 0 10-3 10-7s-3-6-10-6zm0 26v13h33c7 0 10-3 10-7s-3-6-10-6z" fill="#1b365d"/><path d="m286 84 20-68h12l-16 68z" fill="#1b365d"/><path d="M294 66h18l4 18h-26z" fill="#dc2626"/></svg><small>3D Ticaret</small></div>
+    <div class="stats-bar"><div class="stat"><small>Gün</small><strong id="hud-day">1</strong></div><div class="stat"><small>Kasa</small><strong id="hud-cash">60.000 ₺</strong></div><div class="stat"><small>Depo</small><strong id="hud-cap">0 / 30</strong></div><div class="stat"><small>Hedef</small><strong id="hud-goal">%24</strong></div></div>
+  </div>
+  <button class="panel-toggle" id="panel-toggle" aria-expanded="false">Mağaza / Sipariş</button>
+  <aside class="panel-right" id="panel-right">
+    <div class="news" id="news-box">Hoş geldin! Depoda gezin, istasyonlardan malzeme alıp sat ve siparişleri tamamla.</div>
+    <div class="controls-row"><button class="btn-day" id="btn-next-day">Sonraki Gün →</button><button class="btn-upg" id="btn-upgrade">Depo +15</button><button class="btn-reset" id="btn-reset" title="Oyunu sıfırla" aria-label="Oyunu sıfırla">↺</button></div>
+    <h2>Acil Siparişler</h2><div id="orders-box"></div><h2>Asansör Malzemeleri</h2><div id="market-box"></div>
+  </aside>
+  <div class="dpad" aria-label="Hareket tuşları"><button class="up" data-dir="up" aria-label="İleri">▲</button><button class="left" data-dir="left" aria-label="Sola">◀</button><button class="down" data-dir="down" aria-label="Geri">▼</button><button class="right" data-dir="right" aria-label="Sağa">▶</button></div>
+  <div class="help">WASD / ok tuşlarıyla hareket et · İstasyona tıklayarak yaklaş</div><div class="toast" id="toast" role="status" aria-live="polite"></div>
+  <script type="importmap">{"imports":{"three":"https://unpkg.com/three@0.169.0/build/three.module.js"}}</script>
+  <script type="module">
+    import * as THREE from 'three';
+    const SAVE_KEY='faba_3d_save_v1', GOAL=250000;
+    const catalog=[
+      {id:'motor',name:'Dişlisiz Motor',base:14500,color:0x334155,pos:[-7,0,-4]},
+      {id:'kapi',name:'Otomatik Kat Kapısı',base:6800,color:0x64748b,pos:[-2.3,0,-4]},
+      {id:'pano',name:'Mikroişlemci Pano',base:4900,color:0x0f766e,pos:[2.3,0,-4]},
+      {id:'halat',name:'Çelik Halat',base:2300,color:0x94a3b8,pos:[7,0,-4]},
+      {id:'regulator',name:'Hız Regülatörü',base:1900,color:0xd97706,pos:[-4.5,0,2.5]},
+      {id:'fotosel',name:'Boy Fotosel & Buton',base:1100,color:0xdc2626,pos:[4.5,0,2.5]}
+    ];
+    const events=[
+      {text:'İnşaat sezonu hızlandı: Motor ve Kapı fiyatları yükseldi.',fx:{motor:1.3,kapi:1.25}},
+      {text:'Toptancıda kampanya: Pano ve Fotosel ucuzladı.',fx:{pano:.76,fotosel:.74}},
+      {text:'Çelik arzı sıkıştı: Çelik Halat ve Regülatör pahalandı.',fx:{halat:1.38,regulator:1.24}},
+      {text:'Piyasada dengeli seyir var.',fx:{}}
+    ];
+    const customers=['Yıldız İnşaat','Vadi Rezidans','Kuzey Asansör','Doğu Yapı'];
+    const initial=()=>catalog.map(c=>({...c,price:c.base,prev:c.base,stock:0,avgCost:0}));
+    let day=1,cash=60000,cap=30,upgCost=18000,state=initial(),orders=[],newsText='Hoş geldin! Depoda gezin, istasyonlardan malzeme alıp sat ve siparişleri tamamla.';
+    const fmt=n=>Math.round(n).toLocaleString('tr-TR')+' ₺';
+    const usedCap=()=>state.reduce((sum,item)=>sum+item.stock,0);
+    function toast(message){const el=document.getElementById('toast');el.textContent=message;el.style.display='block';clearTimeout(toast.timer);toast.timer=setTimeout(()=>el.style.display='none',2300)}
+    function saveGame(){try{localStorage.setItem(SAVE_KEY,JSON.stringify({day,cash,cap,upgCost,orders,newsText,items:state.map(({id,price,prev,stock,avgCost})=>({id,price,prev,stock,avgCost}))}))}catch(error){console.warn('Oyun kaydedilemedi:',error);toast('Kayıt yapılamadı; tarayıcı depolama alanı dolu olabilir.')}}
+    function loadGame(){try{const data=JSON.parse(localStorage.getItem(SAVE_KEY)||'null');if(!data||!Array.isArray(data.items))return false;
+      day=Number.isSafeInteger(data.day)&&data.day>0?data.day:1;cash=Number.isFinite(data.cash)&&data.cash>=0?data.cash:60000;cap=Number.isSafeInteger(data.cap)&&data.cap>=30?data.cap:30;upgCost=Number.isFinite(data.upgCost)&&data.upgCost>0?data.upgCost:18000;
+      state=catalog.map(item=>{const saved=data.items.find(entry=>entry&&entry.id===item.id);return {...item,price:Number.isFinite(saved?.price)&&saved.price>0?saved.price:item.base,prev:Number.isFinite(saved?.prev)&&saved.prev>0?saved.prev:item.base,stock:Number.isSafeInteger(saved?.stock)&&saved.stock>=0?saved.stock:0,avgCost:Number.isFinite(saved?.avgCost)&&saved.avgCost>=0?saved.avgCost:0}});
+      if(usedCap()>cap){cap=Math.ceil(usedCap()/15)*15+15}
+      orders=Array.isArray(data.orders)?data.orders.filter(order=>order&&Number.isSafeInteger(order.id)&&customers.includes(order.customer)&&catalog.some(item=>item.id===order.itemId)&&Number.isSafeInteger(order.qty)&&order.qty>0&&Number.isFinite(order.payout)).slice(0,2):[];
+      newsText=typeof data.newsText==='string'?data.newsText:'Hoş geldin!';return true;
+    }catch(error){console.warn('Kayıt okunamadı:',error);return false}}
+    function rollOrders(){orders=[0,1].map(id=>{const item=state[Math.floor(Math.random()*state.length)],qty=Math.floor(Math.random()*2)+1;return{id,customer:customers[Math.floor(Math.random()*customers.length)],itemId:item.id,qty,payout:Math.round(item.price*qty*1.24)}})}
+    const esc=value=>String(value).replace(/[&<>"']/g,char=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[char]));
+    function renderUI(){
+      document.getElementById('hud-day').textContent=day;document.getElementById('hud-cash').textContent=fmt(cash);document.getElementById('hud-cap').textContent=`${usedCap()} / ${cap}`;
+      const netWorth=cash+state.reduce((sum,item)=>sum+item.stock*item.price,0);document.getElementById('hud-goal').textContent=`%${Math.min(100,Math.round(netWorth/GOAL*100))}`;
+      const upgrade=document.getElementById('btn-upgrade');upgrade.textContent=`Depo +15 (${fmt(upgCost)})`;upgrade.disabled=cash<upgCost;document.getElementById('news-box').textContent=newsText;
+      document.getElementById('market-box').innerHTML=state.map(item=>{const trend=item.price>item.prev?'▲':item.price<item.prev?'▼':'•';const trendColor=item.price>item.prev?'#34d399':item.price<item.prev?'#f87171':'#94a3b8';return `<div class="item-card"><div class="item-head"><strong>${esc(item.name)}</strong><span class="item-price">${fmt(item.price)}</span></div><div class="item-meta">Stok: ${item.stock} · Ort. maliyet: ${fmt(item.avgCost)} · <span style="color:${trendColor}">${trend} ${fmt(Math.abs(item.price-item.prev))}</span></div><div class="item-btns"><button class="btn-buy" data-buy="${item.id}" ${cash<item.price||usedCap()>=cap?'disabled':''}>Satın al</button><button class="btn-sell" data-sell="${item.id}" ${item.stock===0?'disabled':''}>Sat</button></div></div>`}).join('');
+      document.getElementById('orders-box').innerHTML=orders.length?orders.map(order=>{const item=state.find(entry=>entry.id===order.itemId);return `<div class="order-box"><strong>${esc(order.customer)}</strong><br>${esc(item.name)} × ${order.qty} · Ödeme: <span class="item-price">${fmt(order.payout)}</span><button class="btn-day" data-order="${order.id}" ${item.stock<order.qty?'disabled':''}>Siparişi teslim et</button></div>`}).join(''):'<div class="order-box">Bugün için bekleyen sipariş yok.</div>';
+    }
+    function buyItem(id){const item=state.find(entry=>entry.id===id);if(!item)return;if(usedCap()>=cap)return toast('Depo dolu!');if(cash<item.price)return toast('Bakiye yetersiz!');const value=item.stock*item.avgCost;cash-=item.price;item.stock++;item.avgCost=(value+item.price)/item.stock;saveGame();renderUI()}
+    function sellItem(id){const item=state.find(entry=>entry.id===id);if(!item||item.stock<1)return;cash+=item.price;item.stock--;if(!item.stock)item.avgCost=0;saveGame();renderUI()}
+    function fulfillOrder(id){const order=orders.find(entry=>entry.id===id);if(!order)return;const item=state.find(entry=>entry.id===order.itemId);if(!item||item.stock<order.qty)return toast('Sipariş için yeterli stok yok!');item.stock-=order.qty;if(!item.stock)item.avgCost=0;cash+=order.payout;orders=orders.filter(entry=>entry.id!==id);toast('Sipariş teslim edildi!');saveGame();renderUI()}
+    function nextDay(){day++;const event=events[Math.floor(Math.random()*events.length)];newsText=`Gün ${day}: ${event.text}`;state.forEach(item=>{item.prev=item.price;const mult=event.fx[item.id]||1,rnd=.86+Math.random()*.28;item.price=Math.max(300,Math.round(item.base*mult*rnd/10)*10)});rollOrders();saveGame();renderUI()}
+    function resetGame(){if(!confirm('Tüm ilerlemen silinsin ve oyun baştan başlasın mı?'))return;localStorage.removeItem(SAVE_KEY);day=1;cash=60000;cap=30;upgCost=18000;state=initial();rollOrders();newsText='Oyun sıfırlandı. Yeni güne hazırsın!';saveGame();toast('Yeni oyun başladı.');renderUI()}
+    loadGame();if(!orders.length)rollOrders();
+    document.getElementById('market-box').addEventListener('click',event=>{const buy=event.target.closest('[data-buy]'),sell=event.target.closest('[data-sell]');if(buy)buyItem(buy.dataset.buy);if(sell)sellItem(sell.dataset.sell)});
+    document.getElementById('orders-box').addEventListener('click',event=>{const button=event.target.closest('[data-order]');if(button)fulfillOrder(Number(button.dataset.order))});
+    document.getElementById('btn-next-day').addEventListener('click',nextDay);document.getElementById('btn-upgrade').addEventListener('click',()=>{if(cash<upgCost)return toast('Bakiye yetersiz!');cash-=upgCost;cap+=15;upgCost=Math.round(upgCost*1.55/1000)*1000;saveGame();renderUI();toast('Depo kapasitesi artırıldı.')});document.getElementById('btn-reset').addEventListener('click',resetGame);
+    const panel=document.getElementById('panel-right'),toggle=document.getElementById('panel-toggle');toggle.addEventListener('click',()=>{const open=panel.classList.toggle('open');toggle.setAttribute('aria-expanded',String(open));toggle.textContent=open?'Mağazayı kapat':'Mağaza / Sipariş'});
+    renderUI();
+
+    const canvas=document.getElementById('scene-canvas');
+    let renderer;try{renderer=new THREE.WebGLRenderer({canvas,antialias:true});}catch(error){console.error(error);document.getElementById('news-box').textContent='3D sahne açılamadı. WebGL destekli güncel bir tarayıcı deneyin.';throw error}
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,2));renderer.setSize(window.innerWidth,window.innerHeight);renderer.shadowMap.enabled=true;
+    const scene=new THREE.Scene();scene.background=new THREE.Color(0x0b1120);
+    const camera=new THREE.PerspectiveCamera(50,window.innerWidth/window.innerHeight,.1,120);camera.position.set(0,11,17);
+    scene.add(new THREE.AmbientLight(0xdbeafe,.78));const light=new THREE.DirectionalLight(0xffffff,1.35);light.position.set(10,18,12);light.castShadow=true;scene.add(light);
+    const floor=new THREE.Mesh(new THREE.PlaneGeometry(28,22),new THREE.MeshStandardMaterial({color:0x1e293b,roughness:.45,metalness:.25}));floor.rotation.x=-Math.PI/2;floor.receiveShadow=true;scene.add(floor);
+    const grid=new THREE.GridHelper(28,28,0x334155,0x263449);grid.position.y=.015;scene.add(grid);
+    const wall=new THREE.Mesh(new THREE.BoxGeometry(28,8,.6),new THREE.MeshStandardMaterial({color:0x0f172a,roughness:.7}));wall.position.set(0,4,-9.5);scene.add(wall);
+    const signCanvas=document.createElement('canvas');signCanvas.width=1024;signCanvas.height=320;const ctx=signCanvas.getContext('2d');ctx.fillStyle='#f8fafc';ctx.fillRect(0,0,1024,320);ctx.strokeStyle='#1b365d';ctx.lineWidth=10;ctx.strokeRect(12,12,1000,296);ctx.fillStyle='#1b365d';ctx.font='900 165px Segoe UI,Arial';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText('FABA',512,168);ctx.fillStyle='#dc2626';ctx.fillRect(190,62,190,18);ctx.fillRect(670,232,155,16);const logoTexture=new THREE.CanvasTexture(signCanvas);logoTexture.colorSpace=THREE.SRGBColorSpace;
+    const sign=new THREE.Mesh(new THREE.PlaneGeometry(11.5,3.6),new THREE.MeshBasicMaterial({map:logoTexture}));sign.position.set(0,5.2,-9.12);scene.add(sign);
+    const doorMat=new THREE.MeshStandardMaterial({color:0x475569,metalness:.7,roughness:.3}),doorGroup=new THREE.Group();doorGroup.position.set(0,1.7,-8.7);const leftDoor=new THREE.Mesh(new THREE.BoxGeometry(1.1,3.2,.18),doorMat),rightDoor=leftDoor.clone();leftDoor.position.x=-.58;rightDoor.position.x=.58;doorGroup.add(leftDoor,rightDoor);scene.add(doorGroup);
+    const player=new THREE.Group(),jacket=new THREE.MeshStandardMaterial({color:0x1b365d,roughness:.6}),pants=new THREE.MeshStandardMaterial({color:0x1e293b,roughness:.8}),skin=new THREE.MeshStandardMaterial({color:0xe2a988,roughness:.65});
+    const torso=new THREE.Mesh(new THREE.BoxGeometry(1.05,1.35,.58),jacket);torso.position.y=1.65;torso.castShadow=true;player.add(torso);
+    const head=new THREE.Mesh(new THREE.SphereGeometry(.36,16,16),skin);head.position.y=2.75;head.castShadow=true;player.add(head);
+    const leg=new THREE.Mesh(new THREE.BoxGeometry(.36,.95,.38),pants);leg.position.set(-.26,.48,0);const leg2=leg.clone();leg2.position.x=.26;player.add(leg,leg2);player.position.set(0,0,5.5);scene.add(player);
+    const stationMeshes=[];catalog.forEach(item=>{const group=new THREE.Group();group.position.set(...item.pos);const stand=new THREE.Mesh(new THREE.BoxGeometry(2.1,.35,2.1),new THREE.MeshStandardMaterial({color:0x334155,metalness:.5}));stand.position.y=.175;group.add(stand);const part=new THREE.Mesh(new THREE.BoxGeometry(1.25,1.25,1.25),new THREE.MeshStandardMaterial({color:item.color,metalness:.55,roughness:.35}));part.position.y=.98;part.castShadow=true;part.userData.itemId=item.id;group.add(part);scene.add(group);stationMeshes.push(part)});
+    const keys=new Set(),touch={up:false,down:false,left:false,right:false};let moveTarget=null;
+    window.addEventListener('keydown',event=>{const key=event.key.toLowerCase();if(['arrowup','arrowdown','arrowleft','arrowright','w','a','s','d'].includes(key)){event.preventDefault();keys.add(key);moveTarget=null}});window.addEventListener('keyup',event=>keys.delete(event.key.toLowerCase()));window.addEventListener('blur',()=>{keys.clear();Object.keys(touch).forEach(key=>touch[key]=false)});
+    document.querySelectorAll('.dpad button').forEach(button=>{const dir=button.dataset.dir;const start=event=>{event.preventDefault();touch[dir]=true;moveTarget=null};const end=event=>{event.preventDefault();touch[dir]=false};button.addEventListener('pointerdown',start);button.addEventListener('pointerup',end);button.addEventListener('pointercancel',end);button.addEventListener('pointerleave',end)});
+    const raycaster=new THREE.Raycaster(),pointer=new THREE.Vector2();canvas.addEventListener('pointerdown',event=>{const rect=canvas.getBoundingClientRect();pointer.x=(event.clientX-rect.left)/rect.width*2-1;pointer.y=-(event.clientY-rect.top)/rect.height*2+1;raycaster.setFromCamera(pointer,camera);const hit=raycaster.intersectObjects(stationMeshes,false)[0];if(hit){const item=catalog.find(entry=>entry.id===hit.object.userData.itemId);moveTarget=new THREE.Vector3(item.pos[0],0,item.pos[2]+2.1);toast(`${item.name} istasyonuna gidiliyor...`)}});
+    function resize(){camera.aspect=window.innerWidth/window.innerHeight;camera.updateProjectionMatrix();renderer.setSize(window.innerWidth,window.innerHeight);renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,2))}window.addEventListener('resize',resize);
+    const clock=new THREE.Clock();function animate(){requestAnimationFrame(animate);const delta=Math.min(clock.getDelta(),.05),direction=new THREE.Vector3();if(keys.has('arrowup')||keys.has('w')||touch.up)direction.z-=1;if(keys.has('arrowdown')||keys.has('s')||touch.down)direction.z+=1;if(keys.has('arrowleft')||keys.has('a')||touch.left)direction.x-=1;if(keys.has('arrowright')||keys.has('d')||touch.right)direction.x+=1;
+      if(direction.lengthSq()>0){direction.normalize();player.position.addScaledVector(direction,delta*5);player.rotation.y=Math.atan2(direction.x,direction.z);moveTarget=null}else if(moveTarget){const step=moveTarget.clone().sub(player.position);if(step.length()<.12)moveTarget=null;else{step.normalize();player.position.addScaledVector(step,delta*4);player.rotation.y=Math.atan2(step.x,step.z)}}
+      player.position.x=THREE.MathUtils.clamp(player.position.x,-12.5,12.5);player.position.z=THREE.MathUtils.clamp(player.position.z,-7.3,8.5);camera.lookAt(0,1.2,0);renderer.render(scene,camera)}animate();
+  </script>
+</body>
+</html>
